@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  SignInButton,
+  UserButton,
+  useUser,
+} from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -41,6 +46,9 @@ export function Header() {
   const { cartCount, wishlistCount } = useStore();
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
+  
+  // ✅ Moved hook to the top of the component
+  const { isSignedIn } = useUser(); 
 
   const closeMenu = () => setOpen(false);
 
@@ -87,39 +95,48 @@ export function Header() {
           <div className="hidden items-center gap-2 lg:flex">
             <Link
               href="/products"
-              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700 transition hover:-translate-y-0.5 hover:border-jewel-gold hover:text-jewel-gold dark:border-white/15 dark:bg-white/5 dark:text-white"
+              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700"
               aria-label="Search products"
             >
               <Search className="h-4 w-4" />
             </Link>
+
             <button
               type="button"
               onClick={toggleTheme}
-              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700 transition hover:-translate-y-0.5 hover:border-jewel-gold hover:text-jewel-gold dark:border-white/15 dark:bg-white/5 dark:text-white"
-              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700"
             >
-              {theme === "light" ? (
-                <Moon className="h-4 w-4" />
-              ) : (
-                <Sun className="h-4 w-4" />
-              )}
+              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
+
             <Link
               href="/wishlist"
-              className="focus-ring relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700 transition hover:-translate-y-0.5 hover:border-jewel-ruby hover:text-jewel-ruby dark:border-white/15 dark:bg-white/5 dark:text-white"
-              aria-label="Open wishlist"
+              className="focus-ring relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700"
             >
               <Heart className="h-4 w-4" />
               <CountBadge count={wishlistCount} />
             </Link>
+
             <Link
               href="/cart"
-              className="focus-ring relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink-950 text-white shadow-glow transition hover:-translate-y-0.5 hover:bg-jewel-emerald dark:bg-champagne dark:text-ink-950"
-              aria-label="Open shopping cart"
+              className="focus-ring relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink-950 text-white"
             >
               <ShoppingBag className="h-4 w-4" />
               <CountBadge count={cartCount} />
             </Link>
+
+            {/* ✅ Implemented Clerk Authentication UI */}
+            <div className="ml-2 flex items-center justify-center">
+              {isSignedIn ? (
+                <UserButton />
+              ) : (
+                <SignInButton mode="modal">
+                  <button className="focus-ring inline-flex h-11 items-center justify-center rounded-full bg-ink-950 px-5 text-sm font-semibold text-white transition hover:bg-ink-800 dark:bg-white dark:text-ink-950 dark:hover:bg-ink-100">
+                    Sign In
+                  </button>
+                </SignInButton>
+              )}
+            </div>
           </div>
 
           <button
@@ -159,6 +176,23 @@ export function Header() {
                 </Link>
               ))}
             </div>
+            
+            {/* ✅ Implemented Mobile Clerk Auth UI */}
+            <div className="py-2">
+               {isSignedIn ? (
+                <div className="flex items-center gap-3 px-4 py-2">
+                  <UserButton />
+                  <span className="text-sm font-semibold text-ink-800 dark:text-white">Account Settings</span>
+                </div>
+              ) : (
+                <SignInButton mode="modal">
+                  <button className="w-full rounded-md bg-ink-950 py-3 text-sm font-semibold text-white dark:bg-white dark:text-ink-950">
+                    Sign In
+                  </button>
+                </SignInButton>
+              )}
+            </div>
+
             <div className="grid grid-cols-3 gap-2 pt-2">
               <button
                 type="button"
