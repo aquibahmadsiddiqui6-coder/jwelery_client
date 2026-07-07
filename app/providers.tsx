@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import {
   createContext,
   useCallback,
@@ -25,9 +26,9 @@ type StoreContextValue = {
   cartCount: number;
   wishlistCount: number;
   subtotal: number;
-  addToCart: (productId: string, quantity?: number) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addToCart: (productId: string, quantity?: number) => Promise<void>;
+removeFromCart: (productId: string) => Promise<void>;
+updateQuantity: (productId: string, quantity: number) => Promise<void>;
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
   isWishlisted: (productId: string) => boolean;
@@ -122,75 +123,213 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 }
 
 function StoreProvider({ children }: { children: React.ReactNode }) {
+  const { isSignedIn } = useAuth();
+
   const [cartItems, setCartItems] = useState<CartLine[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    const storedCart = sanitizeCart(readJson<CartLine[]>(CART_KEY, []));
-    const storedWishlist = sanitizeWishlist(readJson<string[]>(WISHLIST_KEY, []));
+  const fetchCart = useCallback(async () => {
+  if (!isSignedIn) return; 
 
-    setCartItems((current) => mergeCartItems(storedCart, current));
-    setWishlistIds((current) =>
-      Array.from(new Set([...storedWishlist, ...sanitizeWishlist(current)]))
+
+  try {
+    const res = await fetch("/api/cart");
+
+    if (!res.ok) return;
+
+    const data = await res.json();
+
+    setCartItems(
+      data.map((item: any) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+      }))
     );
-    setReady(true);
-  }, []);
+  } catch (error) {
+    console.error("Failed to load cart:", error);
+  }
+}, [isSignedIn]);
+
+useEffect(() => {
+  if (isSignedIn) {
+    fetchCart();
+  }
+}, [isSignedIn, fetchCart]);
+
+ useEffect(() => {
+  if (isSignedIn) return;
+
+  const storedCart = sanitizeCart(readJson<CartLine[]>(CART_KEY, []));
+  const storedWishlist = sanitizeWishlist(readJson<string[]>(WISHLIST_KEY, []));
+
+  setCartItems((current) => mergeCartItems(storedCart, current));
+
+  setWishlistIds((current) =>
+    Array.from(new Set([...storedWishlist, ...sanitizeWishlist(current)]))
+  );
+
+  setReady(true);
+}, [isSignedIn]);
 
   useEffect(() => {
-    if (ready) {
-      window.localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
-    }
-  }, [cartItems, ready]);
+  if (!ready || isSignedIn) return;
 
+  window.localStorage.setItem(
+    CART_KEY,
+    JSON.stringify(cartItems)
+  );
+}, [cartItems, ready, isSignedIn]);
   useEffect(() => {
     if (ready) {
       window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlistIds));
     }
   }, [ready, wishlistIds]);
 
-  const addToCart = useCallback((productId: string, quantity = 1) => {
+ const addToCart = useCallback(
+  async (productId: string, quantity = 1) => {
+    const safeQuantity = Math.max(1, Math.min(99, quantity));
+
+    // If signed in, save to database
+    if (isSignedIn) {
+      try {
+        const res = await fetch("/api/cart", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            productId,
+            quantity: safeQuantity,
+          }),
+        });
+
+        if (res.ok) {
+          await fetchCart();
+          return;
+        }
+      } catch (error) {
+        console.error("Failed to save cart:", error);
+      }
+    }
+
+    // Fallback to localStorage
     setCartItems((current) => {
-      const safeQuantity = Math.max(1, Math.min(99, quantity));
-      const existing = current.find((line) => line.productId === productId);
+      const existing = current.find(
+        (line) => line.productId === productId
+      );
 
       if (existing) {
         return current.map((line) =>
           line.productId === productId
             ? {
                 ...line,
-                quantity: Math.min(99, line.quantity + safeQuantity)
+                quantity: Math.min(99, line.quantity + safeQuantity),
               }
             : line
         );
       }
 
-      return [...current, { productId, quantity: safeQuantity }];
+      return [
+        ...current,
+        {
+          productId,
+          quantity: safeQuantity,
+        },
+      ];
     });
-  }, []);
+  },
+  [isSignedIn, fetchCart]
+);
 
-  const removeFromCart = useCallback((productId: string) => {
+  const removeFromCart = useCallback(
+  async (productId: string) => {
+    if (isSignedIn) {
+      try {
+        const res = await fetch(`/api/cart/${productId}`, {
+          method: "DELETE",
+        });
+
+        if (res.ok) {
+          await fetchCart();
+          return;
+        }
+      } catch (error) {
+        console.error("Failed to remove item:", error);
+      }
+    }
+
     setCartItems((current) =>
       current.filter((line) => line.productId !== productId)
     );
-  }, []);
+  },
+  [isSignedIn, fetchCart]
+);
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
+  const updateQuantity = useCallback(
+  async (productId: string, quantity: number) => {
     if (quantity <= 0) {
       removeFromCart(productId);
       return;
     }
 
+    const safeQuantity = Math.max(1, Math.min(99, quantity));
+
+    if (isSignedIn) {
+      try {
+        const res = await fetch(`/api/cart/${productId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            quantity: safeQuantity,
+          }),
+        });
+
+        if (res.ok) {
+          await fetchCart();
+          return;
+        }
+      } catch (error) {
+        console.error("Failed to update quantity:", error);
+      }
+    }
+
     setCartItems((current) =>
       current.map((line) =>
         line.productId === productId
-          ? { ...line, quantity: Math.max(1, Math.min(99, quantity)) }
+          ? {
+              ...line,
+              quantity: safeQuantity,
+            }
           : line
       )
     );
-  }, [removeFromCart]);
+  },
+  [isSignedIn, fetchCart, removeFromCart]
+);
 
-  const clearCart = useCallback(() => setCartItems([]), []);
+  const clearCart = useCallback(async () => {
+  if (isSignedIn) {
+    try {
+      const res = await fetch("/api/cart/clear", {
+        method: "DELETE",
+      });
+
+      if (res.ok) {
+        await fetchCart();
+        return;
+      }
+    } catch (error) {
+      console.error("Failed to clear cart:", error);
+    }
+  }
+
+  setCartItems([]);
+}, [isSignedIn, fetchCart]);
+
+  
 
   const toggleWishlist = useCallback((productId: string) => {
     setWishlistIds((current) =>
