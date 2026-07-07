@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(4, 120, 87, 0.08), transparent 32rem),
+    linear-gradient(180deg, #fbfaf8 0%, #f8fafc 48%, #eef2f7 100%);
+  color: #0f172a;
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+.dark body {
+  background:
+    radial-gradient(circle at top right, rgba(183, 121, 31, 0.12), transparent 30rem),
+    linear-gradient(180deg, #07111f 0%, #0f172a 54%, #172033 100%);
+  color: #f8fafc;
+}
+
+::selection {
+  background: rgba(183, 121, 31, 0.32);
+}
+
+@layer components {
+  .container-shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-pearl focus-visible:ring-2 focus-visible:ring-jewel-gold dark:ring-offset-ink-950;
+  }
+
+  .glass-panel {
+    @apply border border-white/70 bg-white/78 shadow-lift backdrop-blur-xl dark:border-white/10 dark:bg-ink-900/70;
+  }
+
+  .button-primary {
+    @apply focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-ink-950 px-5 py-3 text-sm font-semibold text-white shadow-glow transition duration-300 hover:-translate-y-0.5 hover:bg-jewel-emerald dark:bg-champagne dark:text-ink-950 dark:hover:bg-white;
+  }
+
+  .button-secondary {
+    @apply focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-ink-200 bg-white/80 px-5 py-3 text-sm font-semibold text-ink-900 transition duration-300 hover:-translate-y-0.5 hover:border-jewel-gold hover:text-jewel-gold dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:border-champagne dark:hover:text-champagne;
+  }
+
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.26em] text-jewel-gold dark:text-champagne;
+  }
+}
