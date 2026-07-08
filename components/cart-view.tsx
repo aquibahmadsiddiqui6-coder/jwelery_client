@@ -148,13 +148,12 @@ export function CartView() {
             <span>Total</span>
             <span>{formatCurrency(total)}</span>
           </div>
-          <button
-            type="button"
-            disabled
-            className="mt-6 inline-flex w-full cursor-not-allowed items-center justify-center rounded-full bg-ink-300 px-5 py-3 text-sm font-semibold text-white dark:bg-white/15 dark:text-ink-200"
-          >
-            Checkout unavailable in demo
-          </button>
+          <Link
+  href="/checkout"
+  className="button-primary mt-6 block w-full text-center"
+>
+  Proceed to Checkout
+</Link>
           <Link href="/products" className="button-secondary mt-3 w-full">
             Continue shopping
           </Link>
