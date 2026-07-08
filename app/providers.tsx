@@ -151,11 +151,40 @@ function StoreProvider({ children }: { children: React.ReactNode }) {
   }
 }, [isSignedIn]);
 
-useEffect(() => {
-  if (isSignedIn) {
-    fetchCart();
+
+
+const mergeGuestCart = useCallback(async () => {
+  if (!isSignedIn) return;
+
+  const guestCart = sanitizeCart(readJson<CartLine[]>(CART_KEY, []));
+
+  if (guestCart.length === 0) return;
+
+  try {
+    const res = await fetch("/api/cart/merge", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        cartItems: guestCart,
+      }),
+    });
+
+    if (res.ok) {
+      localStorage.removeItem(CART_KEY);
+      await fetchCart();
+    }
+  } catch (error) {
+    console.error("Failed to merge guest cart:", error);
   }
 }, [isSignedIn, fetchCart]);
+
+useEffect(() => {
+  if (isSignedIn) {
+    mergeGuestCart();
+  }
+}, [isSignedIn, mergeGuestCart]);
 
  useEffect(() => {
   if (isSignedIn) return;
@@ -163,11 +192,8 @@ useEffect(() => {
   const storedCart = sanitizeCart(readJson<CartLine[]>(CART_KEY, []));
   const storedWishlist = sanitizeWishlist(readJson<string[]>(WISHLIST_KEY, []));
 
-  setCartItems((current) => mergeCartItems(storedCart, current));
-
-  setWishlistIds((current) =>
-    Array.from(new Set([...storedWishlist, ...sanitizeWishlist(current)]))
-  );
+  setCartItems(storedCart);
+ setWishlistIds(storedWishlist);
 
   setReady(true);
 }, [isSignedIn]);

@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { NextResponse } from "next/server";
 
 export async function DELETE() {
   const { userId } = await auth();
@@ -19,10 +19,9 @@ export async function DELETE() {
   });
 
   if (!user) {
-    return NextResponse.json(
-      { error: "User not found" },
-      { status: 404 }
-    );
+    return NextResponse.json({
+      success: true,
+    });
   }
 
   await prisma.cartItem.deleteMany({
