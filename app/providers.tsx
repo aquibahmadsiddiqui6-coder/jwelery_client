@@ -1,18 +1,26 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
+import type { Product } from "@prisma/client";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useState
+  useState,
 } from "react";
-import { products } from "@/lib/products";
-import type { CartEntry, CartLine } from "@/lib/types";
 
 type Theme = "light" | "dark";
+
+export type CartLine = {
+  productId: string;
+  quantity: number;
+};
+
+export type CartEntry = CartLine & {
+  product: Product;
+};
 
 type ThemeContextValue = {
   theme: Theme;
@@ -23,13 +31,20 @@ type StoreContextValue = {
   cartItems: CartLine[];
   cartEntries: CartEntry[];
   wishlistIds: string[];
+
   cartCount: number;
   wishlistCount: number;
   subtotal: number;
+
   addToCart: (productId: string, quantity?: number) => Promise<void>;
-removeFromCart: (productId: string) => Promise<void>;
-updateQuantity: (productId: string, quantity: number) => Promise<void>;
-  clearCart: () => void;
+  removeFromCart: (productId: string) => Promise<void>;
+  updateQuantity: (
+    productId: string,
+    quantity: number
+  ) => Promise<void>;
+
+  clearCart: () => Promise<void>;
+
   toggleWishlist: (productId: string) => void;
   isWishlisted: (productId: string) => boolean;
 };
@@ -42,96 +57,92 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 function readJson<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") {
-    return fallback;
-  }
+  if (typeof window === "undefined") return fallback;
 
   try {
-    const value = window.localStorage.getItem(key);
-    return value ? (JSON.parse(value) as T) : fallback;
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
   } catch {
     return fallback;
   }
 }
 
 function sanitizeCart(lines: CartLine[]) {
-  return lines
-    .filter((line) => products.some((product) => product.id === line.productId))
-    .map((line) => ({
-      productId: line.productId,
-      quantity: Math.max(1, Math.min(99, Number(line.quantity) || 1))
-    }));
-}
-
-function sanitizeWishlist(ids: string[]) {
-  return ids.filter((id) => products.some((product) => product.id === id));
-}
-
-function mergeCartItems(stored: CartLine[], current: CartLine[]) {
-  const merged = new Map<string, number>();
-
-  for (const line of stored) {
-    merged.set(line.productId, line.quantity);
-  }
-
-  for (const line of current) {
-    merged.set(
-      line.productId,
-      Math.min(99, (merged.get(line.productId) ?? 0) + line.quantity)
-    );
-  }
-
-  return Array.from(merged.entries()).map(([productId, quantity]) => ({
-    productId,
-    quantity
+  return lines.map((line) => ({
+    productId: line.productId,
+    quantity: Math.max(1, Math.min(99, Number(line.quantity) || 1)),
   }));
 }
 
-function ThemeProvider({ children }: { children: React.ReactNode }) {
+function sanitizeWishlist(ids: string[]) {
+  return ids;
+}
+
+function ThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [theme, setTheme] = useState<Theme>("light");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(THEME_KEY) as Theme | null;
-    const preferred: Theme = window.matchMedia("(prefers-color-scheme: dark)")
-      .matches
-      ? "dark"
-      : "light";
-    setTheme(stored === "light" || stored === "dark" ? stored : preferred);
+    const stored = localStorage.getItem(THEME_KEY) as Theme | null;
+
+    const preferred: Theme =
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+
+    setTheme(stored ?? preferred);
     setReady(true);
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle(
+      "dark",
+      theme === "dark"
+    );
+
     if (ready) {
-      window.localStorage.setItem(THEME_KEY, theme);
+      localStorage.setItem(THEME_KEY, theme);
     }
-  }, [ready, theme]);
+  }, [theme, ready]);
 
   const value = useMemo(
     () => ({
       theme,
       toggleTheme: () =>
-        setTheme((current) => (current === "light" ? "dark" : "light"))
+        setTheme((t) => (t === "light" ? "dark" : "light")),
     }),
     [theme]
   );
 
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      {children}
+    </ThemeContext.Provider>
   );
 }
-
 function StoreProvider({ children }: { children: React.ReactNode }) {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, userId } = useAuth();
+  useEffect(() => {
+  if (!isSignedIn || !userId) return;
+
+  fetch("/api/sync-user", {
+    method: "POST",
+  }).catch((err) => {
+    console.error("Failed to sync user:", err);
+  });
+}, [isSignedIn, userId]);
 
   const [cartItems, setCartItems] = useState<CartLine[]>([]);
+  const [cartEntries, setCartEntries] = useState<CartEntry[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
 
   const fetchCart = useCallback(async () => {
-  if (!isSignedIn) return; 
-
+  if (!isSignedIn) return;
 
   try {
     const res = await fetch("/api/cart");
@@ -146,10 +157,24 @@ function StoreProvider({ children }: { children: React.ReactNode }) {
         quantity: item.quantity,
       }))
     );
+
+    setCartEntries(
+      data.map((item: any) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        product: item.product,
+      }))
+    );
+
   } catch (error) {
     console.error("Failed to load cart:", error);
   }
 }, [isSignedIn]);
+useEffect(() => {
+  if (isSignedIn) {
+    fetchCart();
+  }
+}, [isSignedIn, fetchCart]);
 
 
 
@@ -212,60 +237,31 @@ useEffect(() => {
     }
   }, [ready, wishlistIds]);
 
- const addToCart = useCallback(
+const addToCart = useCallback(
   async (productId: string, quantity = 1) => {
-    const safeQuantity = Math.max(1, Math.min(99, quantity));
-
-    // If signed in, save to database
-    if (isSignedIn) {
-      try {
-        const res = await fetch("/api/cart", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            productId,
-            quantity: safeQuantity,
-          }),
-        });
-
-        if (res.ok) {
-          await fetchCart();
-          return;
-        }
-      } catch (error) {
-        console.error("Failed to save cart:", error);
-      }
-    }
-
-    // Fallback to localStorage
-    setCartItems((current) => {
-      const existing = current.find(
-        (line) => line.productId === productId
-      );
-
-      if (existing) {
-        return current.map((line) =>
-          line.productId === productId
-            ? {
-                ...line,
-                quantity: Math.min(99, line.quantity + safeQuantity),
-              }
-            : line
-        );
-      }
-
-      return [
-        ...current,
-        {
-          productId,
-          quantity: safeQuantity,
+    try {
+      const res = await fetch("/api/cart", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      ];
-    });
+        body: JSON.stringify({
+          productId,
+          quantity,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to add to cart");
+      }
+
+      // Reload cart from database
+      await fetchCart();
+    } catch (error) {
+      console.error("Failed to add to cart:", error);
+    }
   },
-  [isSignedIn, fetchCart]
+  [fetchCart]
 );
 
   const removeFromCart = useCallback(
@@ -370,17 +366,7 @@ useEffect(() => {
     [wishlistIds]
   );
 
-  const cartEntries = useMemo<CartEntry[]>(
-    () =>
-      cartItems
-        .map((line) => {
-          const product = products.find((candidate) => candidate.id === line.productId);
-          return product ? { ...line, product } : null;
-        })
-        .filter((entry): entry is CartEntry => Boolean(entry)),
-    [cartItems]
-  );
-
+  
   const subtotal = useMemo(
     () =>
       cartEntries.reduce(

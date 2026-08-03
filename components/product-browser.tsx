@@ -4,11 +4,16 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
-import { categories } from "@/lib/products";
-import type { Category, Product } from "@/lib/types";
+const categories = [
+  "Rings",
+  "Necklaces",
+  "Bracelets",
+  "Earrings",
+] as const;
+import type { Product } from "@prisma/client";
 import { cn } from "@/lib/utils";
 
-type CategoryFilter = Category | "All";
+type CategoryFilter = (typeof categories)[number] | "All";
 type SortOption = "featured" | "price-asc" | "price-desc" | "rating";
 
 const allFilters: CategoryFilter[] = ["All", ...categories];
@@ -58,12 +63,10 @@ export function ProductBrowser({ products }: { products: Product[] }) {
         category === "All" ? true : product.category === category;
       const searchMatch = normalizedQuery
         ? [
-            product.name,
-            product.category,
-            product.description,
-            product.materials,
-            product.stone
-          ]
+  product.name,
+  product.category,
+  product.description
+]
             .join(" ")
             .toLowerCase()
             .includes(normalizedQuery)
@@ -80,8 +83,8 @@ export function ProductBrowser({ products }: { products: Product[] }) {
         return b.price - a.price;
       }
       if (sort === "rating") {
-        return b.rating - a.rating;
-      }
+  return 0;
+}
       return products.indexOf(a) - products.indexOf(b);
     });
   }, [category, products, query, sort]);

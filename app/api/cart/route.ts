@@ -11,23 +11,31 @@ export async function GET() {
   }
 
   let user = await prisma.user.findUnique({
-    where: {
-      clerkId: userId,
+  where: {
+    clerkId: userId,
+  },
+  include: {
+    cartItems: {
+      include: {
+        product: true,
+      },
     },
-    include: {
-      cartItems: true,
-    },
-  });
+  },
+});
 
   if (!user) {
     user = await prisma.user.create({
-      data: {
-        clerkId: userId,
-      },
+  data: {
+    clerkId: userId,
+  },
+  include: {
+    cartItems: {
       include: {
-        cartItems: true,
+        product: true,
       },
-    });
+    },
+  },
+});
   }
 
   return NextResponse.json(user.cartItems);

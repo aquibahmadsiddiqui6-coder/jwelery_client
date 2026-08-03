@@ -3,7 +3,7 @@
 import { Check, Heart, Minus, Plus, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/app/providers";
-import type { Product } from "@/lib/types";
+import type { Product } from "@prisma/client";
 import { cn } from "@/lib/utils";
 
 export function ProductDetailActions({ product }: { product: Product }) {

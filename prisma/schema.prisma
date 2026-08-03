@@ -6,26 +6,89 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
 model User {
   id        String     @id @default(cuid())
   clerkId   String     @unique
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-
+  addresses Address[]
   cartItems CartItem[]
+  orders    Order[]
 }
 
 model CartItem {
   id        String   @id @default(cuid())
   quantity  Int      @default(1)
-
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   productId String
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
   @@unique([userId, productId])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String
+  phone     String
+  country   String
+  state     String
+  city      String
+  street    String
+  zipCode   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders    Order[]
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  status    String      @default("PENDING")
+  subtotal  Float
+  tax       Float
+  total     Float
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  userId    String
+  addressId String
+  address   Address     @relation(fields: [addressId], references: [id])
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  productId   String
+  productName String
+  price       Float
+  quantity    Int
+  orderId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  price       Float
+  image       String
+  category    String
+  stock       Int      @default(0)
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  cartItems  CartItem[]
+  orderItems OrderItem[]
 }

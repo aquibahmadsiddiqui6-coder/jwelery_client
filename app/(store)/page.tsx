@@ -4,7 +4,7 @@ import { ArrowRight, Diamond, ShieldCheck, Sparkles, Truck } from "lucide-react"
 import { CategoryShowcase } from "@/components/category-showcase";
 import { ProductCard } from "@/components/product-card";
 import { ProductImage } from "@/components/product-image";
-import { featuredProducts, products } from "@/lib/products";
+import { getAllProducts, getFeaturedProducts } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "Fine Jewelry for Modern Heirlooms",
@@ -33,7 +33,10 @@ const trustItems = [
   }
 ];
 
-export default function HomePage() {
+export default async function HomePage()  {
+   const products = await getAllProducts();
+  const featuredProducts = await getFeaturedProducts();
+
   return (
     <main>
       <section className="relative isolate overflow-hidden">

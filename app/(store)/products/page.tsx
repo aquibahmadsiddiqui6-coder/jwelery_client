@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProductBrowser } from "@/components/product-browser";
-import { products } from "@/lib/products";
+import { getAllProducts } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "Shop Jewelry",
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
     "Browse rings, necklaces, earrings, and bracelets from the Luxe & Loom fine jewelry collection."
 };
 
-export default function ProductsPage() {
+export default async function ProductsPage()  {
+  const products = await getAllProducts();
   return (
     <main>
       <section className="border-b border-ink-200/80 bg-white/55 py-14 dark:border-white/10 dark:bg-white/[0.03]">

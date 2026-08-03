@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Header } from "@/components/header";
-import { Footer } from "@/components/footer";
 import { Providers } from "@/app/providers";
 import "./globals.css";
+
 
 const siteUrl = "https://luxe-loom-jewelry.vercel.app";
 
@@ -73,14 +72,10 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased">
   <ClerkProvider>
-    <Providers>
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <div className="flex-1">{children}</div>
-        <Footer />
-      </div>
-    </Providers>
-  </ClerkProvider>
+  <Providers>
+    {children}
+  </Providers>
+</ClerkProvider>
 </body>
     </html>
   );
