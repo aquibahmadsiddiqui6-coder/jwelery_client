@@ -57,7 +57,7 @@ export function CartView() {
               key={entry.productId}
               className="grid gap-4 rounded-lg border border-ink-200 bg-white/86 p-4 shadow-sm sm:grid-cols-[120px_1fr] dark:border-white/10 dark:bg-white/[0.04]"
             >
-              <Link href={`/products/${entry.product.slug}`} className="focus-ring rounded-md">
+              <Link href={`/products/${entry.product.id}`} className="focus-ring rounded-md">
                 <ProductImage
                   src={entry.product.image}
                   alt={entry.product.name}
@@ -70,7 +70,7 @@ export function CartView() {
                     {entry.product.category}
                   </p>
                   <Link
-                    href={`/products/${entry.product.slug}`}
+                    href={`/products/${entry.product.id}`}
                     className="focus-ring mt-2 block rounded-sm font-display text-2xl text-ink-950 transition hover:text-jewel-emerald dark:text-white"
                   >
                     {entry.product.name}
