@@ -75,9 +75,7 @@ export function CartView() {
                   >
                     {entry.product.name}
                   </Link>
-                  <p className="mt-2 text-sm text-ink-500 dark:text-ink-200">
-                    {entry.product.materials}
-                  </p>
+                  
                 </div>
                 <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                   <div className="inline-flex h-11 items-center rounded-full border border-ink-200 bg-white dark:border-white/10 dark:bg-white/5">
