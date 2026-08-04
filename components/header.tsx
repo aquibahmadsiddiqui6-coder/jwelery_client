@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useStore, useTheme } from "@/app/providers";
-import { categories } from "@/lib/products";
+const categories = ["Rings", "Necklaces", "Earrings", "Bracelets"];
 import { cn } from "@/lib/utils";
 
 const primaryLinks = [

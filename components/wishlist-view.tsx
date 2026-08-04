@@ -2,15 +2,25 @@
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useStore } from "@/app/providers";
 import { ProductCard } from "@/components/product-card";
-import { products } from "@/lib/products";
+import type { Product } from "@prisma/client";
 
 export function WishlistView() {
   const { wishlistIds } = useStore();
-  const wishedProducts = products.filter((product) =>
-    wishlistIds.includes(product.id)
-  );
+  const [products, setProducts] = useState<Product[]>([]);
+
+useEffect(() => {
+  fetch("/api/products")
+    .then((res) => res.json())
+    .then(setProducts)
+    .catch(console.error);
+}, []);
+
+const wishedProducts = products.filter((product) =>
+  wishlistIds.includes(product.id)
+);
 
   if (wishedProducts.length === 0) {
     return (

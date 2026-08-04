@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Gem, Instagram, Mail, MapPin, Phone } from "lucide-react";
-import { categories } from "@/lib/products";
+const categories = ["Rings", "Necklaces", "Earrings", "Bracelets"];
 
 export function Footer() {
   return (

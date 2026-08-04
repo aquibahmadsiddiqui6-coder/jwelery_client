@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { categories, getProductsByCategory } from "@/lib/products";
+const categories = ["Rings", "Necklaces", "Earrings", "Bracelets"];
 import { ProductImage } from "@/components/product-image";
 
 export function CategoryShowcase() {
@@ -21,7 +21,9 @@ export function CategoryShowcase() {
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {categories.map((category) => {
-          const preview = getProductsByCategory(category)[0];
+          const preview = {
+  image: "/placeholder.png",
+};
           return (
             <Link
               key={category}
@@ -35,7 +37,7 @@ export function CategoryShowcase() {
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950/82 to-transparent p-5 text-white">
                 <p className="text-sm font-semibold uppercase tracking-[0.24em] text-champagne">
-                  {getProductsByCategory(category).length} pieces
+                  View Collection
                 </p>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <h3 className="font-display text-3xl">{category}</h3>

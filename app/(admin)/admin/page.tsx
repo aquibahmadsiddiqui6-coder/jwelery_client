@@ -1,7 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { products } from "@/lib/products";
 
 export default async function AdminDashboard() {
   const { userId } = await auth();
@@ -17,7 +16,7 @@ export default async function AdminDashboard() {
     redirect("/");
   }
 
-  const totalProducts = products.length;
+  const totalProducts = await prisma.product.count();
 
   const totalOrders = await prisma.order.count();
 
